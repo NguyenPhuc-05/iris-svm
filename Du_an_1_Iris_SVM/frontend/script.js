@@ -254,6 +254,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         authError.style.background = 'rgba(239, 68, 68, 0.15)';
                         authError.style.color = '#ef4444';
                     } else {
+                        const profileResponse = await fetch(`${API_BASE}/profile/session`, {
+                            method: 'POST',
+                            headers: { Authorization: `Bearer ${data.access_token}` },
+                            signal: AbortSignal.timeout(90000),
+                        });
+                        if (!profileResponse.ok) throw new Error('Chưa thể khởi tạo hồ sơ Iris. Vui lòng thử lại.');
                         authToken = data.access_token;
                         currentUsername = data.user.email;
                         const payload = parseJwtPayload(authToken);
@@ -285,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             } catch (err) {
-                authError.textContent = 'Identity service unavailable, try again';
+                authError.textContent = err.message || 'Không thể đăng nhập. Vui lòng thử lại.';
                 authError.hidden = false;
                 authError.style.background = 'rgba(239, 68, 68, 0.15)';
                 authError.style.color = '#ef4444';
