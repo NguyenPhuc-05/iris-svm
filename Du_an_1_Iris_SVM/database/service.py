@@ -1,14 +1,18 @@
 """SQLite-backed data service for Iris prediction records and Iris profiles."""
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from secrets import compare_digest
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from database.db import SessionLocal
 from database.models import PredictionRecord, register_iris_user
+
+
+class ProfileInput(BaseModel):
+    user_id: str = Field(min_length=1, max_length=100)
 
 
 class RecordInput(BaseModel):
@@ -30,6 +34,12 @@ def authorize(authorization: str = Header(default="")) -> None:
     expected = f"Bearer {token}".encode()
     if len(token) < 32 or not compare_digest(authorization.encode(), expected):
         raise HTTPException(status_code=401, detail="Service authentication required")
+
+
+def provision_profile(payload: ProfileInput) -> dict[str, str]:
+    with SessionLocal.begin() as session:
+        register_iris_user(session, payload.user_id, datetime.now(timezone.utc))
+    return {"status": "ready"}
 
 
 def create_record(payload: RecordInput) -> dict:
@@ -71,6 +81,7 @@ def read_all_records(limit: int) -> list[dict]:
 
 app = FastAPI(title="Iris Data Service", docs_url=None, redoc_url=None, openapi_url=None)
 protected = APIRouter(dependencies=[Depends(authorize)])
+protected.add_api_route("/profiles", provision_profile, methods=["POST"])
 protected.add_api_route("/records", create_record, methods=["POST"])
 protected.add_api_route("/records", read_records, methods=["GET"])
 protected.add_api_route("/records", delete_records, methods=["DELETE"])

@@ -225,6 +225,11 @@ def predict(data: IrisInput, current_user: dict = Depends(get_current_user)):
     )
 
 
+@app.post("/profile/session")
+def provision_profile(current_user: dict = Depends(get_current_user)):
+    return history_request("POST", "/profiles", payload={"user_id": str(current_user["id"])})
+
+
 @app.get("/predictions", response_model=list[PredictionRecord])
 def get_predictions(limit: int = Query(default=50, le=500), current_user: dict = Depends(get_current_user)):
     """Get prediction history from database for the last 5 hours for current user."""
