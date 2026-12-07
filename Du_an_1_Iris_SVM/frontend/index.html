@@ -999,7 +999,7 @@
                         <div>
                             <h2 class="sec-title" style="margin: 0;">👑 Quản trị Hệ thống (Chủ sở hữu)</h2>
                             <p class="sec-desc" style="margin: 4px 0 0 0;">
-                                Tài khoản chủ sở hữu độc quyền &amp; cố định. Giám sát thời gian khởi tạo tài khoản, lần đăng nhập và lịch sử phân loại ẩn danh toàn hệ thống.
+                                Theo dõi tài khoản, dự án đã truy cập và hoạt động đăng ký/đăng nhập của DA1–DA4 từ Identity Service.
                             </p>
                         </div>
                         <button id="admin-refresh-btn" class="hist-action-btn" style="padding: 8px 16px; border-radius: 8px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">
@@ -1022,12 +1022,31 @@
                                         <th>ID</th>
                                         <th>Email tài khoản</th>
                                         <th>Vai trò</th>
+                                        <th>Dự án đã truy cập</th>
                                         <th>Thời điểm tạo tài khoản</th>
                                         <th>Lần đăng nhập gần nhất</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-users-tbody">
-                                    <tr><td colspan="5" style="text-align:center;color:var(--text-sec);padding: 20px;">Đang tải danh sách tài khoản...</td></tr>
+                                    <tr><td colspan="6" style="text-align:center;color:var(--text-sec);padding: 20px;">Đang tải danh sách tài khoản...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                            <div>
+                                <h3 class="sec-title" style="font-size:1.1rem;margin:0;">🔐 Nhật ký tài khoản DA1–DA4</h3>
+                                <p id="admin-activity-summary" style="font-size:.82rem;color:var(--text-sec);margin:4px 0 0;">Đang tổng hợp hoạt động…</p>
+                            </div>
+                            <span id="admin-activity-count" class="model-badge">0 sự kiện</span>
+                        </div>
+                        <div class="history-table-wrapper" style="max-height:360px;overflow-y:auto;">
+                            <table class="history-table" style="width:100%;">
+                                <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Dự án</th><th>Sự kiện</th><th>IP</th></tr></thead>
+                                <tbody id="admin-activity-tbody">
+                                    <tr><td colspan="5" style="text-align:center;color:var(--text-sec);padding:20px;">Đang tải nhật ký tài khoản…</td></tr>
                                 </tbody>
                             </table>
                         </div>

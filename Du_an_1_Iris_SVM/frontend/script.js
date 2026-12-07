@@ -181,6 +181,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 loadAdminData();
             }
             updateProfileView();
+            // /me vừa xác minh phiên, vừa ghi một lượt truy cập DA1 (IdP tự gộp
+            // các lần kiểm tra liên tiếp để không làm phình nhật ký).
+            void isIdentityTokenValid();
         }
     }
 
@@ -273,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const res = await fetchAuth('/register', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, password })
+                        body: JSON.stringify({ email, password, client_id: CLIENT_ID })
                     });
                     const data = await res.json();
 
@@ -1741,18 +1744,24 @@ async function loadAdminData() {
     const predsTbody = document.getElementById('admin-preds-tbody');
     const userCountEl = document.getElementById('admin-user-count');
     const predCountEl = document.getElementById('admin-pred-count');
+    const activityTbody = document.getElementById('admin-activity-tbody');
+    const activityCountEl = document.getElementById('admin-activity-count');
+    const activitySummaryEl = document.getElementById('admin-activity-summary');
 
-    // 1. Tải danh sách người dùng (qua fetchAuth với fallback)
+    // 1. Tải danh sách người dùng và lịch sử truy cập tập trung của DA1–DA4.
     try {
-        const resUsers = await fetchAuth('/admin/users', {
+        const resUsers = await fetchAuth('/admin/activity?limit=100', {
             headers: { 'Authorization': `Bearer ${authToken}` }
         });
         if (resUsers.ok) {
-            const users = await resUsers.json();
+            const activity = await resUsers.json();
+            const users = Array.isArray(activity.users) ? activity.users : [];
+            const events = Array.isArray(activity.recent_events) ? activity.recent_events : [];
+            const summary = activity.summary || {};
             if (userCountEl) userCountEl.textContent = `${users.length} tài khoản`;
             if (usersTbody) {
                 if (users.length === 0) {
-                    usersTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-sec);padding:16px;">Chưa có tài khoản nào.</td></tr>';
+                    usersTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-sec);padding:16px;">Chưa có tài khoản nào.</td></tr>';
                 } else {
                     usersTbody.innerHTML = users.map(u => `
                         <tr style="${u.is_owner ? 'background: rgba(245, 158, 11, 0.08);' : ''}">
@@ -1766,18 +1775,40 @@ async function loadAdminData() {
                             ? '<span style="color:#f59e0b;font-weight:600;">👑 Chủ sở hữu (Cố định)</span>'
                             : '<span style="color:var(--text-sec);">Người dùng</span>'}
                             </td>
+                            <td>${(u.projects || []).length
+                                ? u.projects.map(project => `<span class="model-badge" style="display:inline-block;margin:2px;">${escapeHtml(project.project_name)}</span>`).join('')
+                                : '<span style="color:var(--text-sec);">Chưa ghi nhận</span>'}</td>
                             <td>${formatDateTime(u.created_at)}</td>
                             <td>${formatDateTime(u.last_login_at)}</td>
                         </tr>
                     `).join('');
                 }
             }
+
+            if (activityCountEl) activityCountEl.textContent = `${events.length} sự kiện gần nhất`;
+            if (activitySummaryEl) {
+                activitySummaryEl.textContent = `${summary.registrations || 0} đăng ký · ${summary.logins || 0} đăng nhập · ${summary.accesses || 0} truy cập`;
+            }
+            if (activityTbody) {
+                const labels = { register: 'Đăng ký', login: 'Đăng nhập', access: 'Truy cập' };
+                activityTbody.innerHTML = events.length ? events.map(event => `
+                    <tr>
+                        <td>${formatDateTime(event.occurred_at)}</td>
+                        <td><strong>${escapeHtml(event.email)}</strong></td>
+                        <td>${escapeHtml(event.project_name)}</td>
+                        <td>${escapeHtml(labels[event.event_type] || event.event_type)}</td>
+                        <td><code>${escapeHtml(event.ip_address || '—')}</code></td>
+                    </tr>
+                `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-sec);padding:16px;">Chưa có hoạt động tài khoản nào.</td></tr>';
+            }
         } else if (resUsers.status === 401 || resUsers.status === 403) {
-            if (usersTbody) usersTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ef4444;padding:16px;">Không có quyền truy cập dữ liệu quản trị.</td></tr>';
+            if (usersTbody) usersTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ef4444;padding:16px;">Không có quyền truy cập dữ liệu quản trị.</td></tr>';
+            if (activityTbody) activityTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ef4444;padding:16px;">Không có quyền truy cập nhật ký tài khoản.</td></tr>';
         }
     } catch (err) {
         console.error('Error loading admin users:', err);
-        if (usersTbody) usersTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ef4444;padding:16px;">Lỗi kết nối tới Identity Service.</td></tr>';
+        if (usersTbody) usersTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ef4444;padding:16px;">Lỗi kết nối tới Identity Service.</td></tr>';
+        if (activityTbody) activityTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ef4444;padding:16px;">Lỗi tải nhật ký tài khoản tập trung.</td></tr>';
     }
 
     // 2. Tải lịch sử dự đoán toàn hệ thống (BẢO MẬT: KHÔNG HIỆN USERNAME)
